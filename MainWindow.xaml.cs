@@ -138,8 +138,13 @@ namespace WinSpotlight
             var wa = System.Windows.Forms.Screen.FromPoint(pt).WorkingArea;
             var src = PresentationSource.FromVisual(this);
             double scale = src?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
-            Left = wa.Left / scale + (wa.Width / scale - Width) / 2;
-            Top = wa.Top / scale + wa.Height / scale * 0.2;
+            // Open at the cursor: the search bar is centered on the mouse pointer,
+            // clamped so the fully expanded window (bar + results) stays on that monitor.
+            double l = wa.Left / scale, t = wa.Top / scale, r = wa.Right / scale, b = wa.Bottom / scale;
+            double cx = pt.X / scale, cy = pt.Y / scale;
+            const double maxH = BarHeight + 480 + 31;
+            Left = Math.Max(l, Math.Min(cx - Width / 2, r - Width));
+            Top = Math.Max(t, Math.Min(cy - BarHeight / 2, b - maxH));
         }
 
         // ------------------------------------------------------------------ search pipeline

@@ -24,14 +24,21 @@ namespace WinSpotlight
                 Usage.Load();
                 AppProvider.Refresh();
                 await Task.Delay(1500);
-                var w = new MainWindow { ShowActivated = false };
                 var wa = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea;
+                // colorful backdrop under the launcher, to see the glass effect
+                var stripes = new System.Windows.Controls.StackPanel();
+                foreach (var col in new[] { "#E53935", "#FB8C00", "#FDD835", "#43A047", "#1E88E5", "#8E24AA", "#FFFFFF", "#000000" })
+                    stripes.Children.Add(new System.Windows.Controls.Border { Height = 90, Background = (System.Windows.Media.Brush)new System.Windows.Media.BrushConverter().ConvertFromString(col) });
+                var back = new Window { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowActivated = false, ShowInTaskbar = false,
+                                        Width = 1000, Height = 720, Content = stripes, Left = 0, Top = 0 };
+                var w = new MainWindow { ShowActivated = false };
                 double scale = 1;
                 w.Show();
                 var src = PresentationSource.FromVisual(w);
                 if (src?.CompositionTarget != null) scale = src.CompositionTarget.TransformToDevice.M11;
                 w.Left = wa.Left / scale + (wa.Width / scale - w.Width) / 2;
                 w.Top = wa.Top / scale + wa.Height / scale * 0.18;
+                back.Left = w.Left - 100; back.Top = w.Top - 60; back.Show();
                 w.SearchBox.Text = args.Length > 1 ? args[1] : "";
                 await Task.Delay(3000);
                 Native.GetWindowRect(new System.Windows.Interop.WindowInteropHelper(w).Handle, out var r);
@@ -42,7 +49,7 @@ namespace WinSpotlight
                         g.CopyFromScreen(r.Left - pad, r.Top - pad, 0, 0, bmp.Size);
                     bmp.Save(args[0], System.Drawing.Imaging.ImageFormat.Png);
                 }
-                w.Close();
+                w.Close(); back.Close();
             }
             catch (Exception ex) { File.WriteAllText(args[0] + ".err.txt", ex.ToString()); }
             Application.Current.Shutdown();

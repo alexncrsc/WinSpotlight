@@ -41,8 +41,6 @@ namespace WinSpotlight.Core
         [StructLayout(LayoutKind.Sequential)]
         public struct MARGINS { public int Left, Right, Top, Bottom; }
         public struct RECT { public int Left, Top, Right, Bottom; }
-        [DllImport("gdi32.dll")] public static extern IntPtr CreateRoundRectRgn(int x1, int y1, int x2, int y2, int w, int h);
-        [DllImport("user32.dll")] public static extern int SetWindowRgn(IntPtr hwnd, IntPtr rgn, bool redraw);
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
 
         // Undocumented but stable since Win10: per-window blur-behind ("glass") effect.

@@ -79,16 +79,16 @@
         </DataTemplate>
     </Window.Resources>
 
-    <Border x:Name="Root" CornerRadius="14">
+    <Border x:Name="Root" CornerRadius="8">
         <Border.Background>
             <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#4A1C1C22" Offset="0" />
-                <GradientStop Color="#5C121216" Offset="1" />
+                <GradientStop Color="#301C1C22" Offset="0" />
+                <GradientStop Color="#42121216" Offset="1" />
             </LinearGradientBrush>
         </Border.Background>
         <Grid>
         <!-- specular sheen: light catching the top of the glass -->
-        <Border x:Name="Sheen" IsHitTestVisible="False" CornerRadius="14,14,0,0" VerticalAlignment="Top" Height="64">
+        <Border x:Name="Sheen" IsHitTestVisible="False" CornerRadius="8,8,0,0" VerticalAlignment="Top" Height="64">
             <Border.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                     <GradientStop Color="#24FFFFFF" Offset="0" />
@@ -200,7 +200,7 @@
             </Grid>
         </Grid>
         <!-- refractive rim: bright top-left edge fading around the glass -->
-        <Border x:Name="Rim" IsHitTestVisible="False" CornerRadius="14" BorderThickness="1" BorderBrush="{StaticResource GlassRim}" />
+        <Border x:Name="Rim" IsHitTestVisible="False" CornerRadius="8" BorderThickness="1" BorderBrush="{StaticResource GlassRim}" />
         </Grid>
     </Border>
 </Window>

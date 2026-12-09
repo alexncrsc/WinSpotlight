@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -41,9 +41,18 @@ namespace WinSpotlight
 
         const double BarHeight = 64;
 
+        static bool IsGlass => !string.Equals(AppSettings.Current.Appearance, "acrylic", StringComparison.OrdinalIgnoreCase);
+
         public MainWindow()
         {
             InitializeComponent();
+            if (IsGlass)
+            {
+                // Layered window: transparent pixels let the blur-behind show through.
+                System.Windows.Shell.WindowChrome.SetWindowChrome(this, null);
+                AllowsTransparency = true;
+                SizeChanged += (s, e) => ApplyRegion();
+            }
             SourceInitialized += OnSourceInitialized;
             Deactivated += (s, e) => HideLauncher();
             PreviewKeyDown += OnKey;
@@ -69,6 +78,20 @@ namespace WinSpotlight
             ShowActivated = true;
         }
 
+        const double GlassRadius = 14;
+
+        /// <summary>Clip the window (and its blur) to rounded corners; layered windows get no DWM rounding.</summary>
+        void ApplyRegion()
+        {
+            var h = new WindowInteropHelper(this).Handle;
+            if (h == IntPtr.Zero) return;
+            var src = PresentationSource.FromVisual(this);
+            double s = src?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+            int w = (int)Math.Round(ActualWidth * s), ht = (int)Math.Round(ActualHeight * s), d = (int)Math.Round(GlassRadius * 2 * s);
+            if (w <= 0 || ht <= 0) return;
+            Native.SetWindowRgn(h, Native.CreateRoundRectRgn(0, 0, w + 1, ht + 1, d, d), true); // OS owns the region afterwards
+        }
+
         DispatcherTimer trimTimer;
 
         void ScheduleTrim()
@@ -86,11 +109,26 @@ namespace WinSpotlight
             HwndSource.FromHwnd(h).CompositionTarget.BackgroundColor = Colors.Transparent;
             int on = 1; Native.DwmSetWindowAttribute(h, 20, ref on, 4);        // dark mode
             int round = 2; Native.DwmSetWindowAttribute(h, 33, ref round, 4);  // rounded corners
-            int acrylic = 3;
-            int hr = Native.DwmSetWindowAttribute(h, 38, ref acrylic, 4);      // acrylic backdrop (Win 11)
-            var m = new Native.MARGINS { Left = -1, Right = -1, Top = -1, Bottom = -1 };
-            Native.DwmExtendFrameIntoClientArea(h, ref m);
-            if (hr != 0) Root.Background = new SolidColorBrush(Color.FromArgb(0xF2, 0x1E, 0x1E, 0x1E));
+            bool glass = IsGlass;
+            bool ok;
+            if (glass)
+            {
+                // Liquid-glass look: clear blur of what's behind (no frosted noise), our own light tint on top.
+                int none = 1; Native.DwmSetWindowAttribute(h, 38, ref none, 4);
+                ok = Native.SetAccent(h, 4, 0x10141414);
+                ApplyRegion();
+            }
+            else
+            {
+                var m = new Native.MARGINS { Left = -1, Right = -1, Top = -1, Bottom = -1 };
+                Native.DwmExtendFrameIntoClientArea(h, ref m);
+                int acrylic = 3;
+                ok = Native.DwmSetWindowAttribute(h, 38, ref acrylic, 4) == 0;  // acrylic backdrop (Win 11)
+                Root.Background = new SolidColorBrush(Color.FromArgb(0x38, 0x10, 0x10, 0x10));
+                Sheen.Visibility = Visibility.Collapsed;
+                Root.CornerRadius = Sheen.CornerRadius = Rim.CornerRadius = new CornerRadius(8); // match DWM rounding
+            }
+            if (!ok) Root.Background = new SolidColorBrush(Color.FromArgb(0xF2, 0x1E, 0x1E, 0x1E));
             int ex = Native.GetWindowLong(h, -20);
             Native.SetWindowLong(h, -20, (ex | 0x80) & ~0x40000); // tool window: not in Alt+Tab
         }

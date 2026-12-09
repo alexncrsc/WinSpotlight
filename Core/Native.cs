@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Runtime.InteropServices;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -40,6 +40,32 @@ namespace WinSpotlight.Core
 
         [StructLayout(LayoutKind.Sequential)]
         public struct MARGINS { public int Left, Right, Top, Bottom; }
+        public struct RECT { public int Left, Top, Right, Bottom; }
+        [DllImport("gdi32.dll")] public static extern IntPtr CreateRoundRectRgn(int x1, int y1, int x2, int y2, int w, int h);
+        [DllImport("user32.dll")] public static extern int SetWindowRgn(IntPtr hwnd, IntPtr rgn, bool redraw);
+        [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
+
+        // Undocumented but stable since Win10: per-window blur-behind ("glass") effect.
+        [StructLayout(LayoutKind.Sequential)]
+        public struct AccentPolicy { public int AccentState, AccentFlags, GradientColor, AnimationId; }
+        [StructLayout(LayoutKind.Sequential)]
+        public struct WindowCompositionAttribData { public int Attribute; public IntPtr Data; public int SizeOfData; }
+        [DllImport("user32.dll")] public static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttribData data);
+
+        /// <summary>accent 3 = gaussian blur (black on some Win11 builds), 4 = acrylic blur tinted by abgr.</summary>
+        public static bool SetAccent(IntPtr hwnd, int accent, uint abgr)
+        {
+            var policy = new AccentPolicy { AccentState = accent, AccentFlags = 2, GradientColor = unchecked((int)abgr) };
+            int size = Marshal.SizeOf(policy);
+            IntPtr ptr = Marshal.AllocHGlobal(size);
+            try
+            {
+                Marshal.StructureToPtr(policy, ptr, false);
+                var data = new WindowCompositionAttribData { Attribute = 19, Data = ptr, SizeOfData = size };
+                return SetWindowCompositionAttribute(hwnd, ref data) != 0;
+            }
+            finally { Marshal.FreeHGlobal(ptr); }
+        }
 
         // ---- low level keyboard hook (fallback when RegisterHotKey fails) ----
         public delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);

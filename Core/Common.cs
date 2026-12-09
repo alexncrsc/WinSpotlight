@@ -245,6 +245,8 @@ namespace WinSpotlight.Core
         public string Hotkey { get; set; } = "Alt+Space";
         public string SearchUrl { get; set; } = "https://www.google.com/search?q={0}";
         public bool WebSuggestions { get; set; } = true;
+        /// <summary>"glass" (clear blur, Apple-style) or "acrylic" (Windows 11 frosted).</summary>
+        public string Appearance { get; set; } = "glass";
         public bool FirstRun { get; set; } = true;
 
         public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "WinSpotlight");

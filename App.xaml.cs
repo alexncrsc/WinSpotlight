@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -20,6 +20,12 @@ namespace WinSpotlight
             if (e.Args.Length > 0 && e.Args[0] == "--selftest")
             {
                 SelfTest.Run(e.Args.Skip(1).ToArray());
+                return;
+            }
+
+            if (e.Args.Length > 0 && e.Args[0] == "--shot")
+            {
+                SelfTest.Shot(e.Args.Skip(1).ToArray());
                 return;
             }
 

@@ -33,7 +33,7 @@ dotnet publish -c Release -o "$env:LOCALAPPDATA\Programs\WinSpotlight"
 ```
 
 The first run turns on autostart (HKCU Run). You can toggle it from the tray icon.
-Settings live in `%APPDATA%\WinSpotlight\settings.json`: hotkey, search engine, web suggestions.
+Settings live in `%APPDATA%\WinSpotlight\settings.json`: hotkey, search engine, web suggestions, and `Appearance`: `"glass"` (default, Apple-style see-through glass with a light rim) or `"acrylic"` (Windows 11 frosted backdrop). The window opens at the mouse cursor.
 
 Headless self-test: `WinSpotlight.exe --selftest out.txt "calc" "yt song" "10 km in mi"`
 

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -15,6 +15,39 @@ namespace WinSpotlight
     /// <summary>Headless check: WinSpotlight.exe --selftest out.txt "query1" "query2" ...</summary>
     static class SelfTest
     {
+        /// <summary>WinSpotlight.exe --shot out.png "query": shows the window for ~3 s without taking focus and saves a screenshot.</summary>
+        public static async void Shot(string[] args)
+        {
+            try
+            {
+                AppSettings.Load();
+                Usage.Load();
+                AppProvider.Refresh();
+                await Task.Delay(1500);
+                var w = new MainWindow { ShowActivated = false };
+                var wa = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea;
+                double scale = 1;
+                w.Show();
+                var src = PresentationSource.FromVisual(w);
+                if (src?.CompositionTarget != null) scale = src.CompositionTarget.TransformToDevice.M11;
+                w.Left = wa.Left / scale + (wa.Width / scale - w.Width) / 2;
+                w.Top = wa.Top / scale + wa.Height / scale * 0.18;
+                w.SearchBox.Text = args.Length > 1 ? args[1] : "";
+                await Task.Delay(3000);
+                Native.GetWindowRect(new System.Windows.Interop.WindowInteropHelper(w).Handle, out var r);
+                int pad = 40;
+                using (var bmp = new System.Drawing.Bitmap(r.Right - r.Left + 2 * pad, r.Bottom - r.Top + 2 * pad))
+                {
+                    using (var g = System.Drawing.Graphics.FromImage(bmp))
+                        g.CopyFromScreen(r.Left - pad, r.Top - pad, 0, 0, bmp.Size);
+                    bmp.Save(args[0], System.Drawing.Imaging.ImageFormat.Png);
+                }
+                w.Close();
+            }
+            catch (Exception ex) { File.WriteAllText(args[0] + ".err.txt", ex.ToString()); }
+            Application.Current.Shutdown();
+        }
+
         public static async void Run(string[] args)
         {
             var sb = new StringBuilder();
